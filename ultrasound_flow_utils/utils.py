@@ -1,6 +1,7 @@
 import numpy as np
 import sklearn
 import imblearn
+from imblearn.pipeline import Pipeline
 import xgboost
 
 import sklearn.decomposition as skdecomp
@@ -10,6 +11,7 @@ import sklearn.linear_model as sklin
 import sklearn.cross_decomposition as skpls
 from sklearn.model_selection import GridSearchCV,StratifiedGroupKFold,StratifiedKFold,KFold
 from sklearn.utils.validation import check_array, check_is_fitted, check_X_y
+from sklearn.pipeline import Pipeline
 
 from pychemauth.preprocessing.feature_selection import CollinearFeatureSelector
 from pychemauth.preprocessing.scaling import CorrectedScaler
@@ -28,7 +30,16 @@ score_metrics = dict(
 def logabs(x):
     return np.log1p(np.abs(x))
 
-def generate_models(xdata,thresh=0.0,log_scale=False,selection=False,selector=None,n_jobs=8):
+def generate_models(
+    xdata,
+    thresh=0.0,
+    log_scale=False,
+    selection=False,
+    selector=None,
+    n_jobs=8,
+    pls_max_components=20,
+    use_xgboost=True,
+):
     #common parameters for gridsearch
 
     gridsearch_kfold = KFold(n_splits=5,shuffle=True,random_state=99)
@@ -48,7 +59,7 @@ def generate_models(xdata,thresh=0.0,log_scale=False,selection=False,selector=No
     }
 
     #gridsearch parameter grid for PLS
-    pls_n_components = min(20,len(xdata.columns.values)) # make sure number of PLS components is less than
+    pls_n_components = min(pls_max_components,len(xdata.columns.values)) # make sure number of PLS components is less than the number of variables
     pls_params = {
         'pls__n_components': np.arange(1, pls_n_components, 1) # Search from 1 to 19 components
     }
@@ -113,7 +124,7 @@ def generate_models(xdata,thresh=0.0,log_scale=False,selection=False,selector=No
     pre_steps = var_step + sel_step + log_step
     
     #oridnary least squares
-    ols=imblearn.pipeline.Pipeline(
+    ols=sklearn.pipeline.Pipeline(
         steps= pre_steps + [
             #('log',sklearn.preprocessing.FunctionTransformer(logabs)),
             ("scaling",CorrectedScaler(pareto=False)),
@@ -128,7 +139,7 @@ def generate_models(xdata,thresh=0.0,log_scale=False,selection=False,selector=No
     )
     
     #PLS
-    unscaled_pls=imblearn.pipeline.Pipeline(
+    unscaled_pls = Pipeline(
         steps=pre_steps + [
             #('log',sklearn.preprocessing.FunctionTransformer(logabs)),
             ("scaling",CorrectedScaler(pareto=False)),
@@ -143,7 +154,7 @@ def generate_models(xdata,thresh=0.0,log_scale=False,selection=False,selector=No
     )
     
     #SVM
-    linear_svm = imblearn.pipeline.Pipeline(
+    linear_svm = Pipeline(
         steps=pre_steps + [
             #('log',sklearn.preprocessing.FunctionTransformer(logabs)),
             ("scaling",CorrectedScaler(pareto=False)),
@@ -151,7 +162,7 @@ def generate_models(xdata,thresh=0.0,log_scale=False,selection=False,selector=No
         ]
     )
 
-    poly_svm = imblearn.pipeline.Pipeline(
+    poly_svm = Pipeline(
         steps=pre_steps + [
             #('log',sklearn.preprocessing.FunctionTransformer(logabs)),
             ("scaling",CorrectedScaler(with_std=False)),
@@ -159,7 +170,7 @@ def generate_models(xdata,thresh=0.0,log_scale=False,selection=False,selector=No
         ]
     )
 
-    pareto_poly_svm = imblearn.pipeline.Pipeline(
+    pareto_poly_svm = Pipeline(
         steps=pre_steps + [
             #('log',sklearn.preprocessing.FunctionTransformer(logabs)),
             ("scaling",CorrectedScaler(pareto=True)),
@@ -167,7 +178,7 @@ def generate_models(xdata,thresh=0.0,log_scale=False,selection=False,selector=No
         ]
     )
 
-    scaled_poly_svm = imblearn.pipeline.Pipeline(
+    scaled_poly_svm = Pipeline(
         steps=pre_steps + [
             #('log',sklearn.preprocessing.FunctionTransformer(logabs)),
             ("scaling",CorrectedScaler(pareto=False)),
@@ -175,7 +186,7 @@ def generate_models(xdata,thresh=0.0,log_scale=False,selection=False,selector=No
         ]
     )
 
-    rbf_svm = imblearn.pipeline.Pipeline(
+    rbf_svm = Pipeline(
         steps=pre_steps + [
             #('log',sklearn.preprocessing.FunctionTransformer(logabs)),
             ("scaling",CorrectedScaler(with_std=False)),
@@ -183,7 +194,7 @@ def generate_models(xdata,thresh=0.0,log_scale=False,selection=False,selector=No
         ]
     )
 
-    pareto_rbf_svm = imblearn.pipeline.Pipeline(
+    pareto_rbf_svm = Pipeline(
         steps=pre_steps + [
             #('log',sklearn.preprocessing.FunctionTransformer(logabs)),
             ("scaling",CorrectedScaler(pareto=True)),
@@ -191,7 +202,7 @@ def generate_models(xdata,thresh=0.0,log_scale=False,selection=False,selector=No
         ]
     )
 
-    scaled_rbf_svm = imblearn.pipeline.Pipeline(
+    scaled_rbf_svm = Pipeline(
         steps=pre_steps + [
             #('log',sklearn.preprocessing.FunctionTransformer(logabs)),
             ("scaling",CorrectedScaler(pareto=False)),
@@ -248,7 +259,7 @@ def generate_models(xdata,thresh=0.0,log_scale=False,selection=False,selector=No
         'tol':1e-7
     }
 
-    lasso = imblearn.pipeline.Pipeline(
+    lasso = Pipeline(
         steps=pre_steps + [
             #('log',sklearn.preprocessing.FunctionTransformer(logabs)),
             ("scaling",CorrectedScaler(pareto=False)),
@@ -256,7 +267,7 @@ def generate_models(xdata,thresh=0.0,log_scale=False,selection=False,selector=No
         ]
     )
 
-    ridge = imblearn.pipeline.Pipeline(
+    ridge = Pipeline(
         steps=pre_steps + [
             #('log',sklearn.preprocessing.FunctionTransformer(logabs)),
             ("scaling",CorrectedScaler(pareto=False)),
@@ -264,7 +275,7 @@ def generate_models(xdata,thresh=0.0,log_scale=False,selection=False,selector=No
         ]
     )
 
-    elastic = imblearn.pipeline.Pipeline(
+    elastic = Pipeline(
         steps=pre_steps + [
             #('log',sklearn.preprocessing.FunctionTransformer(logabs)),
             ("scaling",CorrectedScaler(pareto=False)),
@@ -290,7 +301,7 @@ def generate_models(xdata,thresh=0.0,log_scale=False,selection=False,selector=No
         **gs_common_params
     )
 
-    forest = imblearn.pipeline.Pipeline(
+    forest = Pipeline(
         steps=pre_steps + [
             #("scaling",CorrectedScaler(pareto=False)),
             ("forest", skens.RandomForestRegressor(),)
@@ -303,7 +314,7 @@ def generate_models(xdata,thresh=0.0,log_scale=False,selection=False,selector=No
         **gs_common_params
     )
     
-    xg = imblearn.pipeline.Pipeline(
+    xg = Pipeline(
         steps=pre_steps + [
             #("scaling",CorrectedScaler(pareto=False)),
             ("forest", xgboost.XGBRegressor(nthread=1),)
@@ -331,6 +342,10 @@ def generate_models(xdata,thresh=0.0,log_scale=False,selection=False,selector=No
         'Random Forest': forest_gs,
         #'XGBoost':xg_gs
     }
+    
+    #use_xgboost is optional because the XGBoost model takes  f o r e v e r  to fit
+    if use_xgboost:
+        models['XGBoost'] = xg_gs 
     return models
 
 class CollinearSelectorMax(CollinearFeatureSelector):

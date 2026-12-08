@@ -16,6 +16,8 @@ class FlowStudy(object):
         prune=False,prune_thresh=0.1,
         products=False,triples=False,quads=False,
         variable_selection=False,variable_selector=None,
+        use_xgboost=True,
+        pls_max_components=20,
         log_scale=False,
         train_size=0.8,
         split_random_state=None,
@@ -54,7 +56,9 @@ class FlowStudy(object):
             thresh=prune_thresh,
             selection=variable_selection,
             selector=variable_selector,
-            n_jobs=n_jobs
+            pls_max_components=pls_max_components,
+            n_jobs=n_jobs,
+            use_xgboost=use_xgboost,
         )
         #self.selection = variable_selection
         #self.selector = variable_selector
