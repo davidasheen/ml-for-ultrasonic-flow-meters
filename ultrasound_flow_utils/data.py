@@ -70,6 +70,7 @@ def read_and_split_file(
     file,ydata_col,
     drop_cols=None,drop_rows=None,
     products=False,triples=False,quads=False,
+    strip_nans=True,
     noise=True,
 ):
     '''\
@@ -106,11 +107,12 @@ def read_and_split_file(
     xdata = strip_diagnostic_flow_rate(xdata)
     
     
-    
-    #remove nan values from xdata and ydata
-    xdata_nans_mask = xdata.isna().any(axis=1).values
-    xdata=xdata[~xdata_nans_mask]
-    ydata=ydata[~xdata_nans_mask]
+    if strip_nans:
+        #remove nan values from xdata and ydata
+        #This is on by default but can be turned off
+        xdata_nans_mask = xdata.isna().any(axis=1).values
+        xdata=xdata[~xdata_nans_mask]
+        ydata=ydata[~xdata_nans_mask]
     
     if products:
         products_frame = pd.DataFrame(
